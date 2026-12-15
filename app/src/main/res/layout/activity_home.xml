@@ -24,6 +24,21 @@
         android:layout_height="match_parent"
         android:clipChildren="false">
 
+        <!-- Over Christmas only: the sleeps till Christmas, just above the clock's digits. -->
+        <TextView
+            android:id="@+id/countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="65dp"
+            android:layout_marginTop="74dp"
+            android:drawableStart="@drawable/ic_star"
+            android:drawablePadding="6dp"
+            android:fontFamily="@font/outfit"
+            android:fontVariationSettings="'wght' 400"
+            android:letterSpacing="0.02"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

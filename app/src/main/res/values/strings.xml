@@ -11,4 +11,10 @@
     <string name="usb">USB</string>
     <string name="cant_open">Can\'t open %1$s</string>
     <string name="not_available">Not available on this TV</string>
+    <plurals name="sleeps_till_christmas">
+        <item quantity="one">%d sleep till Christmas</item>
+        <item quantity="other">%d sleeps till Christmas</item>
+    </plurals>
+    <string name="happy_christmas">Happy Christmas</string>
+    <string name="happy_new_year">Happy New Year</string>
 </resources>
