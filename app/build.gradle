@@ -33,7 +33,7 @@ android {
         versionName '1.0'
 
         ['location.name', 'location.latitude', 'location.longitude', 'weather.temperature_unit',
-         'dock', 'pinned', 'hidden',
+         'festive', 'dock', 'pinned', 'hidden',
          'live_tv_package', 'usb_package', 'ambilight_action'].each { key ->
             resValue 'string', key.replace('.', '_'), resString(settings.getProperty(key, ''))
         }

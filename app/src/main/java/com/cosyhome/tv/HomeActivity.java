@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.ColorStateList;
 import android.content.pm.ChangedPackages;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
@@ -49,14 +50,14 @@ public class HomeActivity extends Activity implements SceneView.Listener {
 
     private SceneView scene;
     private View homeLayer, appsLayer;
-    private TextView clock, date, weather, headerTime, focusedName;
+    private TextView clock, date, weather, countdown, hint, headerTime, focusedName;
     private LinearLayout dock, inputs;
     private GridLayout grid;
     private GlassPanel appsPanel, inputsPanel;
 
     private List<String> dockApps, pinnedApps;
     private Set<String> hiddenApps;
-    private String liveTvPkg, usbPkg, ambilightAction, place;
+    private String liveTvPkg, usbPkg, ambilightAction, place, festiveSetting;
     private double lat, lon;
     private boolean located;
     private boolean fahrenheit;
@@ -71,6 +72,8 @@ public class HomeActivity extends Activity implements SceneView.Listener {
     private static int lastGrid = 0;
     /** Preview a phase from adb: `am start -n com.cosyhome.tv/.HomeActivity --es phase day` ("auto" clears it). */
     private static SceneView.Phase forcedPhase;
+    /** Preview the festive scenes and the snow: `--es festive on|off|auto --es snow on|off|auto`. */
+    private static Boolean forcedFestive, forcedSnow;
     private int shiftStep;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -119,6 +122,7 @@ public class HomeActivity extends Activity implements SceneView.Listener {
         ambilightAction = getString(R.string.ambilight_action);
         place = getString(R.string.location_name);
         fahrenheit = "fahrenheit".equalsIgnoreCase(getString(R.string.weather_temperature_unit));
+        festiveSetting = getString(R.string.festive).toLowerCase(Locale.ROOT);
         try {
             lat = Double.parseDouble(getString(R.string.location_latitude));
             lon = Double.parseDouble(getString(R.string.location_longitude));
@@ -133,6 +137,8 @@ public class HomeActivity extends Activity implements SceneView.Listener {
         clock = findViewById(R.id.clock);
         date = findViewById(R.id.date);
         weather = findViewById(R.id.weather);
+        countdown = findViewById(R.id.countdown);
+        hint = findViewById(R.id.hint);
         headerTime = findViewById(R.id.headerTime);
         focusedName = findViewById(R.id.focusedName);
         dock = findViewById(R.id.dock);
@@ -181,13 +187,22 @@ public class HomeActivity extends Activity implements SceneView.Listener {
     }
 
     private static void readPhaseOverride(Intent intent) {
-        String p = intent == null ? null : intent.getStringExtra("phase");
-        if (p == null) return;
-        try {
-            forcedPhase = SceneView.Phase.valueOf(p.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            forcedPhase = null;   // "auto" or anything else: follow the sun again
+        if (intent == null) return;
+        String p = intent.getStringExtra("phase");
+        if (p != null) {
+            try {
+                forcedPhase = SceneView.Phase.valueOf(p.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                forcedPhase = null;   // "auto" or anything else: follow the sun again
+            }
         }
+        if (intent.hasExtra("festive")) forcedFestive = onOff(intent.getStringExtra("festive"));
+        if (intent.hasExtra("snow")) forcedSnow = onOff(intent.getStringExtra("snow"));
+    }
+
+    /** "on" is true, "off" is false, and anything else, "auto" included, is null. */
+    private static Boolean onOff(String s) {
+        return "on".equalsIgnoreCase(s) ? Boolean.TRUE : "off".equalsIgnoreCase(s) ? Boolean.FALSE : null;
     }
 
     @Override
@@ -257,6 +272,11 @@ public class HomeActivity extends Activity implements SceneView.Listener {
         clock.setTextColor(text);
         date.setTextColor(text);
         weather.setTextColor((text & 0x00FFFFFF) | 0xD1000000);
+        countdown.setTextColor(text);
+        countdown.setCompoundDrawableTintList(ColorStateList.valueOf(text));
+        int hintColor = scene.snowyDay() ? 0xE612222C : 0xE6FFFFFF;
+        hint.setTextColor(hintColor);
+        hint.setCompoundDrawableTintList(ColorStateList.valueOf(hintColor));
     }
 
     private void tick() {
@@ -266,7 +286,39 @@ public class HomeActivity extends Activity implements SceneView.Listener {
         clock.setText(hm);
         headerTime.setText(hm);
         date.setText(new SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(now));
-        scene.setPhase(forcedPhase != null ? forcedPhase : phaseAt(now.getTime()));
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(now);
+        boolean festive = forcedFestive != null ? forcedFestive
+                : "on".equals(festiveSetting) || "auto".equals(festiveSetting) && festiveSeason(cal);
+        scene.setPhase(forcedPhase != null ? forcedPhase : phaseAt(now.getTime()), festive);
+        showCountdown(cal, festive);
+        updateSnow();
+    }
+
+    /** 1 December to 6 January, Twelfth Night. */
+    private static boolean festiveSeason(Calendar c) {
+        int month = c.get(Calendar.MONTH), day = c.get(Calendar.DAY_OF_MONTH);
+        return month == Calendar.DECEMBER || month == Calendar.JANUARY && day <= 6;
+    }
+
+    /** The sleeps till Christmas through Advent, then a greeting on Christmas Day and New Year's Day. */
+    private void showCountdown(Calendar c, boolean festive) {
+        int month = c.get(Calendar.MONTH), day = c.get(Calendar.DAY_OF_MONTH);
+        String text = null;
+        if (festive && month == Calendar.DECEMBER && day < 25) {
+            text = getResources().getQuantityString(R.plurals.sleeps_till_christmas, 25 - day, 25 - day);
+        } else if (festive && month == Calendar.DECEMBER && day == 25) {
+            text = getString(R.string.happy_christmas);
+        } else if (festive && month == Calendar.JANUARY && day == 1) {
+            text = getString(R.string.happy_new_year);
+        }
+        countdown.setVisibility(text == null ? View.GONE : View.VISIBLE);
+        if (text != null) countdown.setText(text);
+    }
+
+    /** Snow falls whenever the weather is wet, rain included. With no location, it never does. */
+    private void updateSnow() {
+        scene.setSnowing(forcedSnow != null ? forcedSnow : located && Weather.wet(this));
     }
 
     /**
@@ -297,6 +349,7 @@ public class HomeActivity extends Activity implements SceneView.Listener {
 
     private void showWeather(String text) {
         weather.setText(weatherLine(text));
+        updateSnow();
     }
 
     private String weatherLine(String reading) {

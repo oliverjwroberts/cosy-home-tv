@@ -60,12 +60,13 @@ final class Weather {
                 conn.setReadTimeout(10_000);
                 if (conn.getResponseCode() != 200) return;
                 JSONObject current = new JSONObject(read(conn.getInputStream())).getJSONObject("current");
+                int code = current.getInt("weather_code");
                 String text = Math.round(current.getDouble("temperature_2m"))
                         + (fahrenheit ? "°F " : "°C ")
-                        + describe(current.getInt("weather_code"));
+                        + describe(code);
                 SharedPreferences.Editor e = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
                 e.putString("text", text).putString("unit", fahrenheit ? "fahrenheit" : "celsius")
-                        .putLong("at", System.currentTimeMillis()).apply();
+                        .putInt("code", code).putLong("at", System.currentTimeMillis()).apply();
                 main.post(() -> done.accept(text));
             } catch (Exception ignored) {
                 // Offline or a bad reply: keep showing the last reading and try again next time.
@@ -82,6 +83,19 @@ final class Weather {
             while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
             return out.toString("UTF-8");
         }
+    }
+
+    /** Whether the last reading had anything falling from the sky. */
+    static boolean wet(Context ctx) {
+        return wet(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("code", -1));
+    }
+
+    /**
+     * Drizzle, rain, snow, showers and thunderstorms: every code from 51 up. The festive scenes
+     * show it all as snow, since in most places it hardly ever snows at Christmas.
+     */
+    static boolean wet(int code) {
+        return code >= 51;
     }
 
     /** WMO weather interpretation codes, as Open-Meteo documents them. */

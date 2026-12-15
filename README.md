@@ -12,6 +12,12 @@ the date. Press Down for every app and input on a frosted-glass panel.
 
 ![The apps panel by day](docs/apps-day.png)
 
+From 1 December to 6 January the valley dresses up for Christmas:
+
+| Dawn | Day | Dusk | Night |
+|---|---|---|---|
+| ![Festive dawn](docs/festive-dawn.png) | ![Festive day](docs/festive-day.png) | ![Festive dusk](docs/festive-dusk.png) | ![Festive night](docs/festive-night.png) |
+
 ## What it does
 
 - **Follows the sun.** The TV works out sunrise and sunset for your town itself, without the internet.
@@ -21,6 +27,10 @@ the date. Press Down for every app and input on a frosted-glass panel.
   refreshed every 30 minutes.
 - **Keeps six apps on the clock screen.** Down opens a panel with every app, an **Ambilight** and
   a **Settings** button, and the TV's inputs: Live TV, each HDMI port, and USB.
+- **Dresses up for Christmas.** From 1 December to 6 January the valley is snowy, the cottage has
+  lights and a wreath, a snowman and a Christmas tree stand beside it, and a full moon with a
+  sleigh rises at night. A countdown of sleeps till Christmas sits above the clock. Snow falls
+  whenever the weather is wet, so it snows even where it only ever rains.
 - **Looks after OLED panels.** The clock, the date and the dock move a few pixels every minute,
   so nothing stays in one place for hours.
 - **Stays light.** On a Philips 55OLED707 it uses about 43 MB while another app is in front,
@@ -84,6 +94,7 @@ default. Find package names with `adb shell pm list packages`.
 | `location.name` | empty | The town shown before the weather |
 | `location.latitude`, `location.longitude` | empty | Where sunrise, sunset and the weather are worked out for. Without them there is no weather line, and the scene changes at fixed times: dawn 06:20, day 07:50, dusk 18:10, night 19:40 |
 | `weather.temperature_unit` | `celsius` | The unit in the weather line: `celsius` or `fahrenheit`. Any other value means Celsius |
+| `festive` | `auto` | The festive valley: `auto` from 1 December to 6 January, `on` all year, `off` never |
 | `dock` | Netflix, Prime Video, Disney+, YouTube, Plex, Spotify | The apps on the clock screen, in order. Six fit. Cosy Home skips apps that aren't installed |
 | `pinned` | empty | The apps next in the grid after the dock apps. The rest follow alphabetically |
 | `hidden` | Philips system apps | Apps never shown as tiles |
@@ -107,6 +118,9 @@ adb shell am start -n com.cosyhome.tv/.HomeActivity --es phase dusk
 ```
 
 The phases are `dawn`, `day`, `dusk` and `night`. `auto` follows the sun again.
+
+To preview the festive valley and its snow, add `--es festive on` and `--es snow on`. `auto`
+goes back to the calendar and the weather.
 
 ## Go back to the stock launcher
 
